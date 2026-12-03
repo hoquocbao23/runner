@@ -1,0 +1,988 @@
+{
+  "port": 4000,
+  "inspect": {
+    "port": 5003,
+    "target": "http://localhost:5002",
+    "env": "VITE_GATEWAY_URL"
+  },
+  "crypto": {
+    "keys": [
+      {
+        "label": "Gateway · Development",
+        "file": "godigateway/WebAPI/src/GodiGateway/appsettings.Development.json",
+        "path": "Hub.Encryption.Key"
+      },
+      {
+        "label": "Gateway · appsettings.json",
+        "file": "godigateway/WebAPI/src/GodiGateway/appsettings.json",
+        "path": "Hub.Encryption.Key"
+      }
+    ]
+  },
+  "profiles": [],
+  "services": [
+    {
+      "id": "core-api",
+      "name": "GodiCore API",
+      "project": "GodiCore",
+      "group": "API",
+      "cwd": "godicore/WebAPI/src/GodiCore",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5050,
+      "url": "http://localhost:5050",
+      "docs": "http://localhost:5050/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiCore API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiCore"
+      }
+    },
+    {
+      "id": "gateway-api",
+      "name": "GodiGateway API",
+      "project": "GodiGateway",
+      "group": "API",
+      "cwd": "godigateway/WebAPI/src/GodiGateway",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5002,
+      "url": "http://localhost:5002",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiGateway API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiGateway"
+      }
+    },
+    {
+      "id": "hub-api",
+      "name": "GodiHub API",
+      "project": "GodiHub",
+      "group": "API",
+      "cwd": "godihub/WebAPI/src/GodiHub",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5046,
+      "url": "http://localhost:5046",
+      "docs": "http://localhost:5046/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiHub API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiHub"
+      }
+    },
+    {
+      "id": "pos-api",
+      "name": "GodiPos API",
+      "project": "GodiPos",
+      "group": "API",
+      "cwd": "godipos/WebAPI/src/GodiPos",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5052,
+      "url": "http://localhost:5052",
+      "docs": "http://localhost:5052/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiPos API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiPos"
+      }
+    },
+    {
+      "id": "connect-api",
+      "name": "GodiConnect API",
+      "project": "GodiConnect",
+      "group": "API",
+      "cwd": "godiconnect/WebAPI/src/GodiConnect",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5058,
+      "url": "http://localhost:5058",
+      "docs": "http://localhost:5058/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiConnect API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiConnect"
+      }
+    },
+    {
+      "id": "main-web",
+      "name": "GodiMain Web",
+      "project": "GodiMain",
+      "group": "Web",
+      "cwd": "godimain",
+      "cmd": "npm run dev",
+      "port": 5173,
+      "url": "http://localhost:5173",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "debug": {
+        "name": "Debug GodiMain Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5173",
+        "webRoot": "godimain",
+        "userDataDir": ".vscode/.edge-profiles/main"
+      }
+    },
+    {
+      "id": "hub-web",
+      "name": "GodiHub Web",
+      "project": "GodiHub",
+      "group": "Web",
+      "cwd": "godihub/WebApp",
+      "cmd": "npm run dev",
+      "port": 5174,
+      "url": "http://localhost:5174",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "debug": {
+        "name": "Debug GodiHub Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5174",
+        "webRoot": "godihub/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/hub"
+      }
+    },
+    {
+      "id": "core-web",
+      "name": "GodiCore Web",
+      "project": "GodiCore",
+      "group": "Web",
+      "cwd": "godicore/WebApp",
+      "cmd": "npm run dev -- --force",
+      "port": 5177,
+      "url": "http://localhost:5177",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "debug": {
+        "name": "Debug GodiCore Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5177",
+        "webRoot": "godicore/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/core"
+      }
+    },
+    {
+      "id": "pos-web",
+      "name": "GodiPos Web",
+      "project": "GodiPos",
+      "group": "Web",
+      "cwd": "godipos/WebApp",
+      "cmd": "npm run dev",
+      "port": 5184,
+      "url": "http://localhost:5184",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "debug": {
+        "name": "Debug GodiPos Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5184",
+        "webRoot": "godipos/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/pos"
+      }
+    },
+    {
+      "id": "gateway-web",
+      "name": "GodiGateway Web",
+      "project": "GodiGateway",
+      "group": "Web",
+      "cwd": "godigateway/WebApp",
+      "cmd": "npm run dev",
+      "port": 5191,
+      "url": "http://localhost:5191",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "debug": {
+        "name": "Debug GodiGateway Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5191",
+        "webRoot": "godigateway/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/gateway"
+      }
+    },
+    {
+      "id": "book-api",
+      "project": "GodiBook",
+      "name": "GodiBook API",
+      "group": "API",
+      "cwd": "godibook/WebAPI/src/GodiBook",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5054,
+      "url": "http://localhost:5054",
+      "docs": "http://localhost:5054/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiBook API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiBook"
+      }
+    },
+    {
+      "id": "book-web",
+      "project": "GodiBook",
+      "group": "Web",
+      "cwd": "godibook/WebApp",
+      "cmd": "npm run dev",
+      "port": 5180,
+      "url": "http://localhost:5180",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiBook Web",
+      "debug": {
+        "name": "Debug GodiBook Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5180",
+        "webRoot": "godibook/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/book"
+      }
+    },
+    {
+      "id": "mart-api",
+      "project": "GodiMart",
+      "name": "GodiMart API",
+      "group": "API",
+      "cwd": "godimart/WebAPI/src/GodiMart",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5060,
+      "url": "http://localhost:5060",
+      "docs": "http://localhost:5060/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiMart API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiMart"
+      }
+    },
+    {
+      "id": "mart-web",
+      "project": "GodiMart",
+      "group": "Web",
+      "cwd": "godimart/WebApp",
+      "cmd": "npm run dev",
+      "port": 5175,
+      "url": "http://localhost:5175",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiMart Web",
+      "debug": {
+        "name": "Debug GodiMart Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5175",
+        "webRoot": "godimart/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/mart"
+      }
+    },
+    {
+      "id": "mart-web-2",
+      "project": "GodiMart",
+      "group": "Web",
+      "cwd": "godimart/WebOrder",
+      "cmd": "npm run dev",
+      "port": 5176,
+      "url": "http://localhost:5176",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiMart Web",
+      "debug": {
+        "name": "Debug GodiMart Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5176",
+        "webRoot": "godimart/WebOrder",
+        "userDataDir": ".vscode/.edge-profiles/mart"
+      }
+    },
+    {
+      "id": "ai-api",
+      "project": "GodiAi",
+      "name": "GodiAi API",
+      "group": "API",
+      "cwd": "godiai/WebAPI/src/GodiAi",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5016,
+      "url": "http://localhost:5016",
+      "docs": null,
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiAi API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiAi"
+      }
+    },
+    {
+      "id": "ai-web",
+      "project": "GodiAi",
+      "group": "Web",
+      "cwd": "godiai/WebApp",
+      "cmd": "npm run dev",
+      "port": 5182,
+      "url": "http://localhost:5182",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiAi Web",
+      "debug": {
+        "name": "Debug GodiAi Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5182",
+        "webRoot": "godiai/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/ai"
+      }
+    },
+    {
+      "id": "farm-api",
+      "project": "GodiFarm",
+      "name": "GodiFarm API",
+      "group": "API",
+      "cwd": "godifarm/WebAPI/src/GodiFarm",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5062,
+      "url": "http://localhost:5062",
+      "docs": "http://localhost:5062/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiFarm API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiFarm"
+      }
+    },
+    {
+      "id": "farm-web",
+      "project": "GodiFarm",
+      "group": "Web",
+      "cwd": "godifarm/WebApp",
+      "cmd": "npm run dev",
+      "port": 5187,
+      "url": "http://localhost:5187",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiFarm Web",
+      "debug": {
+        "name": "Debug GodiFarm Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5187",
+        "webRoot": "godifarm/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/farm"
+      }
+    },
+    {
+      "id": "learn-api",
+      "project": "GodiLearn",
+      "name": "GodiLearn API",
+      "group": "API",
+      "cwd": "godilearn/WebAPI/src/GodiLearn",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5066,
+      "url": "http://localhost:5066",
+      "docs": "http://localhost:5066/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiLearn API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiLearn"
+      }
+    },
+    {
+      "id": "learn-web",
+      "project": "GodiLearn",
+      "group": "Web",
+      "cwd": "godilearn/WebApp",
+      "cmd": "npm run dev",
+      "port": 5193,
+      "url": "http://localhost:5193",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiLearn Web",
+      "debug": {
+        "name": "Debug GodiLearn Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5193",
+        "webRoot": "godilearn/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/learn"
+      }
+    },
+    {
+      "id": "people-api",
+      "project": "GodiPeople",
+      "name": "GodiPeople API",
+      "group": "API",
+      "cwd": "godipeople/WebAPI/src/GodiPeople",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5068,
+      "url": "http://localhost:5068",
+      "docs": "http://localhost:5068/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiPeople API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiPeople"
+      }
+    },
+    {
+      "id": "people-web",
+      "project": "GodiPeople",
+      "group": "Web",
+      "cwd": "godipeople/WebApp",
+      "cmd": "npm run dev",
+      "port": 5181,
+      "url": "http://localhost:5181",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiPeople Web",
+      "debug": {
+        "name": "Debug GodiPeople Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5181",
+        "webRoot": "godipeople/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/people"
+      }
+    },
+    {
+      "id": "sign-api",
+      "project": "GodiSign",
+      "name": "GodiSign API",
+      "group": "API",
+      "cwd": "godisign/WebAPI/src/GodiSign",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5048,
+      "url": "http://localhost:5048",
+      "docs": "http://localhost:5048/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiSign API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiSign"
+      }
+    },
+    {
+      "id": "sign-web",
+      "project": "GodiSign",
+      "group": "Web",
+      "cwd": "godisign/WebApp",
+      "cmd": "npm run dev",
+      "port": 5183,
+      "url": "http://localhost:5183",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiSign Web",
+      "debug": {
+        "name": "Debug GodiSign Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5183",
+        "webRoot": "godisign/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/sign"
+      }
+    },
+    {
+      "id": "web-api",
+      "project": "GodiWeb",
+      "name": "GodiWeb API",
+      "group": "API",
+      "cwd": "godiweb/WebAPI/src/GodiWeb",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5064,
+      "url": "http://localhost:5064",
+      "docs": "http://localhost:5064/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiWeb API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiWeb"
+      }
+    },
+    {
+      "id": "web-web",
+      "project": "GodiWeb",
+      "group": "Web",
+      "cwd": "godiweb/WebApp",
+      "cmd": "npm run dev",
+      "port": 5188,
+      "url": "http://localhost:5188",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiWeb Web",
+      "debug": {
+        "name": "Debug GodiWeb Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5188",
+        "webRoot": "godiweb/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/web"
+      }
+    },
+    {
+      "id": "connect-web",
+      "project": "GodiConnect",
+      "group": "Web",
+      "cwd": "godiconnect/WebApp",
+      "cmd": "npm run dev",
+      "port": 5178,
+      "url": "http://localhost:5178",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiConnect Web",
+      "debug": {
+        "name": "Debug GodiConnect Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5178",
+        "webRoot": "godiconnect/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/connect"
+      }
+    },
+    {
+      "id": "tax-api",
+      "project": "GodiTax",
+      "name": "GodiTax API",
+      "group": "API",
+      "cwd": "goditax/WebAPI/src/GodiTax",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5056,
+      "url": "http://localhost:5056",
+      "docs": "http://localhost:5056/scalar/v1",
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiTax API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiTax"
+      }
+    },
+    {
+      "id": "tax-web",
+      "project": "GodiTax",
+      "group": "Web",
+      "cwd": "goditax/WebApp",
+      "cmd": "npm run dev",
+      "port": 5179,
+      "url": "http://localhost:5179",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiTax Web",
+      "debug": {
+        "name": "Debug GodiTax Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5179",
+        "webRoot": "goditax/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/tax"
+      }
+    },
+    {
+      "id": "pay-api",
+      "project": "GodiPay",
+      "name": "GodiPay API",
+      "group": "API",
+      "cwd": "godipay/WebAPI/src/GodiPay",
+      "cmd": "dotnet run --launch-profile http",
+      "port": 5072,
+      "url": "http://localhost:5072",
+      "docs": null,
+      "waitReady": true,
+      "tasks": [
+        {
+          "name": "Build",
+          "cmd": "dotnet build"
+        },
+        {
+          "name": "Watch",
+          "cmd": "dotnet watch run --launch-profile http"
+        }
+      ],
+      "debug": {
+        "name": "Attach GodiPay API",
+        "type": "coreclr",
+        "request": "attach",
+        "processName": "GodiPay"
+      }
+    },
+    {
+      "id": "pay-web",
+      "project": "GodiPay",
+      "group": "Web",
+      "cwd": "godipay/WebApp",
+      "cmd": "npm run dev -- --force",
+      "port": 5186,
+      "url": "http://localhost:5186",
+      "setup": {
+        "ifMissing": "node_modules",
+        "cmd": "npm install"
+      },
+      "tasks": [
+        {
+          "name": "npm install",
+          "cmd": "npm install"
+        },
+        {
+          "name": "Build",
+          "cmd": "npm run build"
+        }
+      ],
+      "name": "GodiPay Web",
+      "debug": {
+        "name": "Debug GodiPay Web",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5186",
+        "webRoot": "godipay/WebApp",
+        "userDataDir": ".vscode/.edge-profiles/pay"
+      }
+    }
+  ]
+}
