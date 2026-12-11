@@ -492,6 +492,9 @@
       <span class="seg" id="cMode"><button data-mode="decrypt">Giải mã</button><button data-mode="encrypt">Mã hoá</button></span>
       <label>Key <select id="cKey"></select></label>
       <input id="cCustom" placeholder="Key tự nhập (16/24/32 ký tự)" style="width:260px;font-family:var(--mono)" hidden autocomplete="off" spellcheck="false" />
+      <input id="cKeyLabel" placeholder="Tên key (vd. Gateway · Staging)" style="width:200px" hidden autocomplete="off" spellcheck="false" />
+      <button id="cKeySave" class="ghost" hidden title="Lưu key vào máy này (~/.godi-runner/crypto-keys.json) — không vào repo">Lưu key</button>
+      <button id="cKeyDelete" class="ghost" hidden title="Xoá key đã lưu khỏi máy này">Xoá key</button>
       <span class="sp"></span>
       <label><input type="checkbox" id="cPretty" checked /> Format JSON</label>
     </div>
@@ -1977,20 +1980,45 @@ $('#themeBtn').onclick = cycleTheme;
 applyTheme(localGet('theme') || 'auto');
 
 // ---------- crypto ----------
-const cState = { mode: localGet('cMode') || 'decrypt', keyIndex: localGet('cKey') || '0', inited: false, timer: null, seq: 0, lastOut: '' };
+const cState = { mode: localGet('cMode') || 'decrypt', keyIndex: localGet('cKey') || '0', keys: [], inited: false, timer: null, seq: 0, lastOut: '' };
 async function initCrypto() {
   renderCryptoMode();
   if (cState.inited) return;
   cState.inited = true;
-  try {
-    const keys = await (await fetch('/api/crypto/keys')).json();
-    $('#cKey').innerHTML = keys.map((k) => `<option value="${k.index}" ${k.ok ? '' : 'disabled'}>${esc(k.label)} ${k.ok ? `(${k.length} ký tự)` : '— không đọc được'}</option>`).join('') + `<option value="custom">Tự nhập key…</option>`;
-    if (![...$('#cKey').options].some((o) => o.value === cState.keyIndex && !o.disabled)) cState.keyIndex = keys.find((k) => k.ok)?.index?.toString() ?? 'custom';
-    $('#cKey').value = cState.keyIndex;
-    $('#cCustom').hidden = cState.keyIndex !== 'custom';
-  } catch {}
+  try { await loadCryptoKeys(); } catch {}
   runCrypto();
   $('#cIn').focus();
+}
+function keyOptionHtml(k) {
+  return `<option value="${k.index}" ${k.ok ? '' : 'disabled'}>${esc(k.label)} ${k.ok ? `(${k.length} ký tự)` : '— không đọc được'}</option>`;
+}
+// Key từ file cấu hình và key đã lưu trên máy này nằm ở hai nhóm riêng trong ô chọn.
+async function loadCryptoKeys() {
+  const keys = await (await fetch('/api/crypto/keys')).json();
+  cState.keys = keys;
+  let configHtml = '', savedHtml = '';
+  for (const k of keys) {
+    if (k.saved) savedHtml += keyOptionHtml(k);
+    else configHtml += keyOptionHtml(k);
+  }
+  let html = configHtml;
+  if (savedHtml) html += `<optgroup label="Đã lưu trên máy này">${savedHtml}</optgroup>`;
+  html += `<option value="custom">Tự nhập key…</option>`;
+  $('#cKey').innerHTML = html;
+  if (![...$('#cKey').options].some((o) => o.value === cState.keyIndex && !o.disabled)) cState.keyIndex = keys.find((k) => k.ok)?.index?.toString() ?? 'custom';
+  $('#cKey').value = cState.keyIndex;
+  renderKeyControls();
+}
+function selectedSavedKey() {
+  if (cState.keyIndex === 'custom') return null;
+  return cState.keys.find((k) => k.saved && String(k.index) === cState.keyIndex) || null;
+}
+function renderKeyControls() {
+  const custom = cState.keyIndex === 'custom';
+  $('#cCustom').hidden = !custom;
+  $('#cKeyLabel').hidden = !custom;
+  $('#cKeySave').hidden = !custom;
+  $('#cKeyDelete').hidden = !selectedSavedKey();
 }
 function renderCryptoMode() {
   for (const b of $('#cMode').children) b.classList.toggle('on', b.dataset.mode === cState.mode);
@@ -2118,10 +2146,42 @@ $('#cMode').addEventListener('click', (e) => {
 });
 $('#cKey').addEventListener('change', (e) => {
   cState.keyIndex = e.target.value; localSet('cKey', cState.keyIndex);
-  $('#cCustom').hidden = cState.keyIndex !== 'custom';
+  renderKeyControls();
   if (cState.keyIndex === 'custom') $('#cCustom').focus();
   runCrypto();
 });
+$('#cKeySave').onclick = async () => {
+  const value = $('#cCustom').value;
+  const label = $('#cKeyLabel').value.trim();
+  if (!value) { $('#cCustom').focus(); return toast('Nhập key trước khi lưu.', true); }
+  if (!label) { $('#cKeyLabel').focus(); return toast('Đặt tên cho key để dễ chọn lại.', true); }
+  try {
+    const r = await fetch('/api/crypto/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label, value }) });
+    const j = await r.json();
+    if (!r.ok) return toast(esc(j.error || 'Không lưu được key'), true);
+    $('#cCustom').value = '';
+    $('#cKeyLabel').value = '';
+    cState.keyIndex = String(j.index); localSet('cKey', cState.keyIndex);
+    await loadCryptoKeys();
+    toast(`Đã lưu key <b>${esc(label)}</b> trên máy này.`);
+    runCrypto();
+  } catch (e) { toast(esc(e.message), true); }
+};
+$('#cKeyLabel').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#cKeySave').click(); } });
+$('#cKeyDelete').onclick = async () => {
+  const k = selectedSavedKey();
+  if (!k || !confirm(`Xoá key "${k.label}" khỏi máy này?`)) return;
+  try {
+    const r = await fetch('/api/crypto/keys?id=' + encodeURIComponent(k.id), { method: 'DELETE' });
+    const j = await r.json();
+    if (!r.ok) return toast(esc(j.error || 'Không xoá được key'), true);
+    cState.keyIndex = '';
+    await loadCryptoKeys();
+    localSet('cKey', cState.keyIndex);
+    toast(`Đã xoá key <b>${esc(k.label)}</b>.`);
+    runCrypto();
+  } catch (e) { toast(esc(e.message), true); }
+};
 $('#cCustom').addEventListener('input', runCryptoSoon);
 $('#cIn').addEventListener('input', runCryptoSoon);
 $('#cPretty').addEventListener('change', runCrypto);

@@ -425,8 +425,9 @@ function readJsonLoose(file) {
   return JSON.parse(text.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, str) => str || '').replace(/,(\s*[}\]])/g, '$1'));
 }
 
+// Key lấy từ file cấu hình (services.json → crypto.keys) rồi tới key người dùng lưu trên máy này.
 function keySources() {
-  return ((config.crypto && config.crypto.keys) || []).map((k, i) => {
+  const sources = ((config.crypto && config.crypto.keys) || []).map((k, i) => {
     try {
       const value = k.path.split('.').reduce((o, part) => (o == null ? o : o[part]), readJsonLoose(path.resolve(ROOT_DIR, k.file)));
       return { index: i, label: k.label, file: k.file, ok: typeof value === 'string' && !!value, length: value ? String(value).length : 0, value };
@@ -434,6 +435,59 @@ function keySources() {
       return { index: i, label: k.label, file: k.file, ok: false, error: e.message };
     }
   });
+  for (const saved of readSavedKeys()) {
+    sources.push({ index: sources.length, id: saved.id, label: saved.label, saved: true, ok: true, length: saved.value.length, value: saved.value });
+  }
+  return sources;
+}
+
+// Key tự nhập được lưu ở thư mục người dùng (không nằm trong repo, không commit), quyền 600.
+function savedKeysPath() {
+  return path.join(os.homedir(), '.godi-runner', 'crypto-keys.json');
+}
+
+function readSavedKeys() {
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(savedKeysPath(), 'utf8'));
+  } catch {
+    return [];
+  }
+  const keys = [];
+  for (const item of (parsed && parsed.keys) || []) {
+    if (item && typeof item.id === 'string' && typeof item.label === 'string' && typeof item.value === 'string' && item.value) keys.push(item);
+  }
+  return keys;
+}
+
+function writeSavedKeys(keys) {
+  const filePath = savedKeysPath();
+  fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(filePath, JSON.stringify({ keys }, null, 2) + '\n', { mode: 0o600 });
+  fs.chmodSync(filePath, 0o600);
+}
+
+function saveKey(label, value) {
+  const keyValue = String(value || '');
+  const keyLabel = String(label || '').trim();
+  if (![16, 24, 32].includes(Buffer.byteLength(keyValue, 'utf8'))) throw new Error(`Key phải dài 16, 24 hoặc 32 byte (đang là ${Buffer.byteLength(keyValue, 'utf8')})`);
+  if (!keyLabel) throw new Error('Nhập tên cho key');
+  const keys = readSavedKeys();
+  for (const existing of keys) {
+    if (existing.value === keyValue) throw new Error(`Key này đã lưu với tên "${existing.label}"`);
+    if (existing.label === keyLabel) throw new Error(`Đã có key tên "${keyLabel}"`);
+  }
+  const saved = { id: crypto.randomUUID(), label: keyLabel, value: keyValue };
+  keys.push(saved);
+  writeSavedKeys(keys);
+  return saved.id;
+}
+
+function deleteSavedKey(id) {
+  const keys = readSavedKeys();
+  const remaining = keys.filter((k) => k.id !== id);
+  if (remaining.length === keys.length) throw new Error('Không tìm thấy key đã lưu');
+  writeSavedKeys(remaining);
 }
 
 function extractCipherText(raw) {
@@ -1403,6 +1457,18 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/api/crypto/keys') {
       // Không trả key ra trình duyệt — chỉ nhãn và độ dài.
       return sendJson(res, 200, keySources().map(({ value, ...k }) => k));
+    }
+
+    if (req.method === 'POST' && p === '/api/crypto/keys') {
+      const { label, value } = await readBody(req);
+      const id = saveKey(label, value);
+      const index = keySources().find((k) => k.id === id).index;
+      return sendJson(res, 200, { id, index });
+    }
+
+    if (req.method === 'DELETE' && p === '/api/crypto/keys') {
+      deleteSavedKey(url.searchParams.get('id'));
+      return sendJson(res, 200, { ok: true });
     }
 
     if (req.method === 'POST' && p === '/api/crypto') {

@@ -357,3 +357,73 @@ test('v2 bị bỏ body vì hết bộ nhớ ghi: không báo nhầm là file', 
   const droppedEntry = await readFinishedEntry(firstEntry.id);
   assert.equal(droppedEntry.res.note, 'Nội dung đã bị bỏ để giải phóng bộ nhớ');
 });
+
+async function callRunnerApi(pathName, options = {}) {
+  const response = await fetch(`http://127.0.0.1:${runnerPort}${pathName}`, options);
+  return { status: response.status, body: await response.json() };
+}
+
+function postJson(body) {
+  return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
+test('Key tự nhập lưu trên máy: không lộ giá trị, dùng được để mã hoá / giải mã và cho inspector, xoá được', async () => {
+  const saved = await callRunnerApi('/api/crypto/keys', postJson({ label: 'Staging', value: OTHER_KEY }));
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.index, 1);
+
+  const savedFilePath = path.join(scratchDir, '.godi-runner', 'crypto-keys.json');
+  assert.equal(fs.statSync(savedFilePath).mode & 0o777, 0o600);
+  assert.equal(JSON.parse(fs.readFileSync(savedFilePath, 'utf8')).keys[0].value, OTHER_KEY);
+
+  const listed = await callRunnerApi('/api/crypto/keys');
+  const savedKey = listed.body.find((k) => k.saved);
+  assert.deepEqual(savedKey, { index: 1, id: saved.body.id, label: 'Staging', saved: true, ok: true, length: 32 });
+  assert.ok(!JSON.stringify(listed.body).includes(OTHER_KEY));
+
+  const encrypted = await callRunnerApi('/api/crypto', postJson({ mode: 'encrypt', text: SAMPLE_REQUEST, keyIndex: 1 }));
+  assert.equal(encrypted.status, 200);
+  const decrypted = await callRunnerApi('/api/crypto', postJson({ mode: 'decrypt', text: encrypted.body.result, keyIndex: 1 }));
+  assert.equal(decrypted.body.result, SAMPLE_REQUEST);
+
+  const entry = await callThroughProxy('/v2-wrong-key', { headers: { 'X-Encrypted': 'v2' } });
+  assert.equal(entry.res.decrypted, true);
+  assert.equal(entry.res.key, 'Staging');
+
+  const deleted = await callRunnerApi(`/api/crypto/keys?id=${saved.body.id}`, { method: 'DELETE' });
+  assert.equal(deleted.status, 200);
+  const afterDelete = await callRunnerApi('/api/crypto/keys');
+  assert.equal(afterDelete.body.length, 1);
+  const deletedAgain = await callRunnerApi(`/api/crypto/keys?id=${saved.body.id}`, { method: 'DELETE' });
+  assert.equal(deletedAgain.status, 400);
+  assert.equal(deletedAgain.body.error, 'Không tìm thấy key đã lưu');
+});
+
+test('Lưu key sai độ dài, thiếu tên hoặc trùng: báo lỗi, không ghi', async () => {
+  const wrongLength = await callRunnerApi('/api/crypto/keys', postJson({ label: 'Ngắn', value: 'abc' }));
+  assert.equal(wrongLength.status, 400);
+  assert.equal(wrongLength.body.error, 'Key phải dài 16, 24 hoặc 32 byte (đang là 3)');
+
+  const missingLabel = await callRunnerApi('/api/crypto/keys', postJson({ label: '  ', value: OTHER_KEY }));
+  assert.equal(missingLabel.body.error, 'Nhập tên cho key');
+
+  const first = await callRunnerApi('/api/crypto/keys', postJson({ label: 'A', value: OTHER_KEY }));
+  assert.equal(first.status, 200);
+  const sameValue = await callRunnerApi('/api/crypto/keys', postJson({ label: 'B', value: OTHER_KEY }));
+  assert.equal(sameValue.body.error, 'Key này đã lưu với tên "A"');
+  const sameLabel = await callRunnerApi('/api/crypto/keys', postJson({ label: 'A', value: crypto.randomBytes(8).toString('hex') }));
+  assert.equal(sameLabel.body.error, 'Đã có key tên "A"');
+
+  await callRunnerApi(`/api/crypto/keys?id=${first.body.id}`, { method: 'DELETE' });
+});
+
+test('File key trên máy hỏng: bỏ qua, vẫn dùng key cấu hình', async () => {
+  const savedFilePath = path.join(scratchDir, '.godi-runner', 'crypto-keys.json');
+  fs.writeFileSync(savedFilePath, '{ hỏng');
+  const listed = await callRunnerApi('/api/crypto/keys');
+  assert.equal(listed.body.length, 1);
+  fs.writeFileSync(savedFilePath, JSON.stringify({ keys: [{ id: 'x', label: 'thiếu value' }, null] }));
+  const listedAgain = await callRunnerApi('/api/crypto/keys');
+  assert.equal(listedAgain.body.length, 1);
+  fs.writeFileSync(savedFilePath, JSON.stringify({ keys: [] }));
+});
